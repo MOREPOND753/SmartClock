@@ -229,21 +229,22 @@
       </button>
       <pre class="line-numbers">
   <code id="arduinoCode" class="language-cpp">
-#include <Wire.h>              // Allows communication with the RTC
-#include <RTClib.h>            // Library for the real-time clock
-#include <LiquidCrystal.h>     // Library for the LCD screen
+
+#include <Wire.h>
+#include <RTClib.h>
+#include <LiquidCrystal.h>
 
 // Create the RTC clock
 RTC_DS3231 rtc;
 
-// Connect the LCD screen to Arduino pins
+// Connect the LCD to the Arduino
 LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
 
-// Enter the weather information manually
+// Manually entered weather information
 String weather = "Cloudy";
 int temperature = 12;
 
-// Keep track of how much time has passed
+// Screen timer
 unsigned long previousMillis = 0;
 
 // Choose which screen to display
@@ -253,25 +254,22 @@ bool showWeather = false;
 // START THE SMART CLOCK
 void setup()
 {
-  // Start communication with the computer
+  // Start computer communication
   Serial.begin(9600);
 
-  // Turn on the LCD screen
+  // Start the LCD
   lcd.begin(16, 2);
 
   // Start the RTC clock
   if (!rtc.begin())
   {
     lcd.print("RTC not found!");
-    Serial.println("RTC not found!");
-
-    // Stop if the RTC cannot be found
     while (1);
   }
 
   // Set the RTC using the computer's date and time
-  // Your computer must have the correct Toronto time
-  rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+  //rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+
 
   // Display a welcome message
   lcd.print("Smart Clock");
@@ -280,7 +278,6 @@ void setup()
 
   delay(2000);
 
-  // Clear the welcome message
   lcd.clear();
 }
 
@@ -288,23 +285,21 @@ void setup()
 // MAIN PROGRAM
 void loop()
 {
-  // Check the current running time
+  // Check how much time has passed
   unsigned long currentMillis = millis();
 
-  // Check if 5 seconds have passed
+  // Change screens every 5 seconds
   if (currentMillis - previousMillis >= 5000)
   {
-    // Restart the timer
     previousMillis = currentMillis;
 
-    // Switch between the two screens
+    // Switch between clock and weather
     showWeather = !showWeather;
 
-    // Clear the LCD before changing screens
     lcd.clear();
   }
 
-  // Decide which screen to show
+  // Show the selected screen
   if (showWeather == false)
   {
     displayTimeAndDate();
@@ -314,33 +309,29 @@ void loop()
     displayWeather();
   }
 
-  // Wait briefly before updating the screen
   delay(200);
 }
 
 
-// DISPLAY THE TIME AND DATE
+// DISPLAY TIME AND DATE
 void displayTimeAndDate()
 {
-  // Get the current time from the RTC
+  // Get the current time
   DateTime now = rtc.now();
 
-  // Convert the 24-hour time into 12-hour time
+  // Convert 24-hour time into 12-hour time
   int hour = now.hour();
 
-  // Change midnight from 00 to 12
   if (hour == 0)
   {
     hour = 12;
   }
-
-  // Convert afternoon and evening hours
   else if (hour > 12)
   {
     hour = hour - 12;
   }
 
-  // Decide whether it is AM or PM
+  // Check if it is AM or PM
   String period = "AM";
 
   if (now.hour() >= 12)
@@ -348,12 +339,10 @@ void displayTimeAndDate()
     period = "PM";
   }
 
-  // Display the time on the first row
+  // Display time
   lcd.setCursor(0, 0);
-
   lcd.print("Time: ");
 
-  // Add a zero before single-digit hours
   if (hour < 10)
   {
     lcd.print("0");
@@ -362,7 +351,6 @@ void displayTimeAndDate()
   lcd.print(hour);
   lcd.print(":");
 
-  // Add a zero before single-digit minutes
   if (now.minute() < 10)
   {
     lcd.print("0");
@@ -370,37 +358,31 @@ void displayTimeAndDate()
 
   lcd.print(now.minute());
 
-  // Display AM or PM
   lcd.print(" ");
   lcd.print(period);
 
-  // Display the date on the second row
+  // Display date
   lcd.setCursor(0, 1);
-
   lcd.print("Date: ");
 
   lcd.print(now.month());
   lcd.print("/");
-
   lcd.print(now.day());
   lcd.print("/");
-
   lcd.print(now.year());
 }
 
 
-// DISPLAY THE WEATHER
+// DISPLAY WEATHER
 void displayWeather()
 {
-  // Show the weather description
+  // Display weather description
   lcd.setCursor(0, 0);
-
   lcd.print("Weather: ");
   lcd.print(weather);
 
-  // Show the temperature
+  // Display temperature
   lcd.setCursor(0, 1);
-
   lcd.print("Temp: ");
   lcd.print(temperature);
   lcd.print(" C");
