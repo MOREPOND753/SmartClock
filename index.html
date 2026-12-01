@@ -227,83 +227,185 @@
       <button class="copy-btn" onclick="copyCode()" style="position:absolute; top:8px; right:8px; z-index:10;">
         Copy
       </button>
-
       <pre class="line-numbers">
-
   <code id="arduinoCode" class="language-cpp">
-// Collision Warning System with Distance Sensor (HC-SR04)
-// Author: Ana Rodrigues
-// Oct 2, 2025
-// Object is farther than 50cm: Green LED lights up
-// Object is closer than 50 cm, but more than 10cm away: Yellow LED lights, buzzer plays 300Hz tone
-// Object is closer than 10cm: Red LED lights up, buzzer plays 500Hz tone
+#include <Wire.h>              // Allows communication with the RTC
+#include <RTClib.h>            // Library for the real-time clock
+#include <LiquidCrystal.h>     // Library for the LCD screen
 
-//LED pins
-const int greenLED = 2;
-const int yellowLED = 3;
-const int redLED = 4;
+// Create the RTC clock
+RTC_DS3231 rtc;
 
-// Ultrasonic sensor pins
-const int trigPin = 9;
-const int echoPin = 10;
+// Connect the LCD screen to Arduino pins
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
 
-// Passive buzzer pin
-const int buzzer = 11;
+// Enter the weather information manually
+String weather = "Cloudy";
+int temperature = 12;
 
-void setup() {
-  pinMode(greenLED, OUTPUT);
-  pinMode(yellowLED, OUTPUT);
-  pinMode(redLED, OUTPUT);
-  pinMode(trigPin, OUTPUT);
-  pinMode(echoPin, INPUT);
+// Keep track of how much time has passed
+unsigned long previousMillis = 0;
+
+// Choose which screen to display
+bool showWeather = false;
+
+
+// START THE SMART CLOCK
+void setup()
+{
+  // Start communication with the computer
   Serial.begin(9600);
-}
 
-void loop() {
-  // Measure distance
-  digitalWrite(trigPin, LOW);
-  delayMicroseconds(2);
-  digitalWrite(trigPin, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(trigPin, LOW);
+  // Turn on the LCD screen
+  lcd.begin(16, 2);
 
-  long duration = pulseIn(echoPin, HIGH);
-  long distance = duration * 0.034 / 2;
+  // Start the RTC clock
+  if (!rtc.begin())
+  {
+    lcd.print("RTC not found!");
+    Serial.println("RTC not found!");
 
-  Serial.print("Distance: ");
-  Serial.print(distance);
-  Serial.println(" cm");
-  
-  //Error in measurement:
-  if (distance <= 0)
-    return;
-
-  //Too close:
-  if (distance <= 10) {
-    digitalWrite(greenLED, LOW);
-    digitalWrite(yellowLED, LOW);
-    digitalWrite(redLED, HIGH);
-    tone(buzzer, 500); // Play 500Hz tone
-    return;
+    // Stop if the RTC cannot be found
+    while (1);
   }
 
-  //Midrange:
-  if (distance <= 30) {
-    digitalWrite(greenLED, LOW);
-    digitalWrite(yellowLED, HIGH);
-    digitalWrite(redLED, LOW);
-    tone(buzzer, 300); // Play 300Hz tone
-    return;
+  // Set the RTC using the computer's date and time
+  // Your computer must have the correct Toronto time
+  rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+
+  // Display a welcome message
+  lcd.print("Smart Clock");
+  lcd.setCursor(0, 1);
+  lcd.print("Starting...");
+
+  delay(2000);
+
+  // Clear the welcome message
+  lcd.clear();
+}
+
+
+// MAIN PROGRAM
+void loop()
+{
+  // Check the current running time
+  unsigned long currentMillis = millis();
+
+  // Check if 5 seconds have passed
+  if (currentMillis - previousMillis >= 5000)
+  {
+    // Restart the timer
+    previousMillis = currentMillis;
+
+    // Switch between the two screens
+    showWeather = !showWeather;
+
+    // Clear the LCD before changing screens
+    lcd.clear();
   }
 
-  //Normal status:
-  digitalWrite(greenLED, HIGH);
-  digitalWrite(yellowLED, LOW);
-  digitalWrite(redLED, LOW);
-  noTone(buzzer); // stop buzzer
+  // Decide which screen to show
+  if (showWeather == false)
+  {
+    displayTimeAndDate();
+  }
+  else
+  {
+    displayWeather();
+  }
 
-  delay(100);
+  // Wait briefly before updating the screen
+  delay(200);
 }
+
+
+// DISPLAY THE TIME AND DATE
+void displayTimeAndDate()
+{
+  // Get the current time from the RTC
+  DateTime now = rtc.now();
+
+  // Convert the 24-hour time into 12-hour time
+  int hour = now.hour();
+
+  // Change midnight from 00 to 12
+  if (hour == 0)
+  {
+    hour = 12;
+  }
+
+  // Convert afternoon and evening hours
+  else if (hour > 12)
+  {
+    hour = hour - 12;
+  }
+
+  // Decide whether it is AM or PM
+  String period = "AM";
+
+  if (now.hour() >= 12)
+  {
+    period = "PM";
+  }
+
+  // Display the time on the first row
+  lcd.setCursor(0, 0);
+
+  lcd.print("Time: ");
+
+  // Add a zero before single-digit hours
+  if (hour < 10)
+  {
+    lcd.print("0");
+  }
+
+  lcd.print(hour);
+  lcd.print(":");
+
+  // Add a zero before single-digit minutes
+  if (now.minute() < 10)
+  {
+    lcd.print("0");
+  }
+
+  lcd.print(now.minute());
+
+  // Display AM or PM
+  lcd.print(" ");
+  lcd.print(period);
+
+  // Display the date on the second row
+  lcd.setCursor(0, 1);
+
+  lcd.print("Date: ");
+
+  lcd.print(now.month());
+  lcd.print("/");
+
+  lcd.print(now.day());
+  lcd.print("/");
+
+  lcd.print(now.year());
+}
+
+
+// DISPLAY THE WEATHER
+void displayWeather()
+{
+  // Show the weather description
+  lcd.setCursor(0, 0);
+
+  lcd.print("Weather: ");
+  lcd.print(weather);
+
+  // Show the temperature
+  lcd.setCursor(0, 1);
+
+  lcd.print("Temp: ");
+  lcd.print(temperature);
+  lcd.print(" C");
+}
+
     </code>
   </pre>
 
