@@ -68,19 +68,17 @@
 
   <section id="introduction">
     <h2>Introduction</h2>
-    <p>The main issues our group aims to address are from the 
-      <strong>Sustainable Development is:
-      </p>
-       <p> <strong>Goal 3: Good Health and Well-Being</strong></p>
-      <strong>Goal 13: Climate Action</strong>.
+    <p>The main issues our group aims to address are
+      <strong>UN Sustainable Development Goal 3: Good Health and Well-Being</strong>
+      and <strong>Goal 13: Climate Action</strong>.
     </p>
 
     <p>
       With these goals in mind, our project focuses on helping individuals
       make informed decisions about their daily routines and clothing
-      choices based on outdoor weather conditions. We also aim to improve
-      peoples comfort and well-being when waking up, travelling to school,
-      or going to work on time. For example, our project will help individuals
+      choices based on outdoor weather conditions. We aim to improve
+      people's comfort and well-being when waking up, travelling to school,
+      or commuting to work. For example, our project will help individuals
       determine whether they should wear a light jacket or a heavier
       winter coat depending on the outdoor temperature.
     </p>
@@ -98,8 +96,8 @@
     </p>
 
     <p>
-      Our overall objective is to create a <Strong>Practical, Accessible, and
-      Reliable</Strong> device that promotes everyday comfort , supports informed
+      Our overall objective is to create a practical, accessible, and
+      reliable device that promotes everyday comfort, supports informed
       clothing choices, and encourages greater awareness of environmental
       conditions.
     </p>
@@ -123,21 +121,27 @@
     <h2>Circuit Diagram</h2>
     <p>The ultrasonic sensor measures distance; the Arduino activates LEDs and the buzzer according to distance
       thresholds.</p>
-    <img src="RTC.png" alt="Smart clock">
-      <img src="Display.png" alt="Smart clock display">
+    <img src="Display.png" alt="Smart clock">
+      <img src="RTC.png" alt="Smart clock display">
 
   </section>
 
   <section id="environment">
     <h2>Environmental Impact Assessment</h2>
     <ul>
-      <li><strong>Materials:</strong> The Arduino Uno is RoHS and WEEE compliant, limiting hazardous substances.
-      </li>
-      <li><strong>Energy Efficiency:</strong> The circuit draws minimal power (~50 mA at 5V), ideal for USB or
-        solar power.</li>
-      <li><strong>Reusability:</strong> All components are modular and reusable, reducing electronic waste.</li>
-      <li><strong>Packaging & Shipping:</strong> Ordering all components from a single supplier helps minimize
-        carbon footprint.</li>
+      <li><strong>LCD Display:</strong> </li>
+      <li><strong>Advantages </strong>Low power usage. Can be used for both data and words. Good visibility. 
+        And can also be used to simultaneously display time and temperature.</li>
+        <li><strong>Disadvantages </strong>Components can be hard to recycle.
+        Extra energy is used for back lighting. Screens can also break.</li>
+      <li><strong>LED / 7 Segment Display:</strong> </li>
+      <li><strong>Advantages </strong>User friendly, clear, long lasting and can be manipulated by a microcontroller.</li>
+      <li><strong>Disadvantages </strong>Higher electricity usage can occur if lots of LEDs are switched on.
+      The device is usually used for showing numbers.
+    LEDs and electronics contribute to electronic waste upon disposal.</li>
+      <li><strong>Sustainability Evaluation:</strong></li>
+      <li><strong>High sustainability</strong></li>
+      <li><strong>Moderate sustainability</strong>Energy efficient, though </li>
     </ul>
   </section>
 
@@ -218,7 +222,8 @@
   <section id="prototype">
     <h2>Prototype</h2>
     <p>The following image shows the assembled prototype on a breadboard.</p>
-    <img id="prototypeImage" src="prototype.jpg" alt="Collision warning system prototype">
+    <img id="prototypeImage" src="Time Display.jpg" alt="Collision warning system prototype">
+    <img id="prototypeImage" src="Weather Display.jpg"
   </section>
 
   <section id="code">
@@ -229,167 +234,83 @@
       <button class="copy-btn" onclick="copyCode()" style="position:absolute; top:8px; right:8px; z-index:10;">
         Copy
       </button>
+
       <pre class="line-numbers">
+
   <code id="arduinoCode" class="language-cpp">
+// Collision Warning System with Distance Sensor (HC-SR04)
+// Author: Ana Rodrigues
+// Oct 2, 2025
+// Object is farther than 50cm: Green LED lights up
+// Object is closer than 50 cm, but more than 10cm away: Yellow LED lights, buzzer plays 300Hz tone
+// Object is closer than 10cm: Red LED lights up, buzzer plays 500Hz tone
 
-#include <Wire.h>
-#include <RTClib.h>
-#include <LiquidCrystal.h>
+//LED pins
+const int greenLED = 2;
+const int yellowLED = 3;
+const int redLED = 4;
 
-// Create the RTC clock
-RTC_DS3231 rtc;
+// Ultrasonic sensor pins
+const int trigPin = 9;
+const int echoPin = 10;
 
-// Connect the LCD to the Arduino
-LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
+// Passive buzzer pin
+const int buzzer = 11;
 
-// Manually entered weather information
-String weather = "Cloudy";
-int temperature = 12;
-
-// Screen timer
-unsigned long previousMillis = 0;
-
-// Choose which screen to display
-bool showWeather = false;
-
-
-// START THE SMART CLOCK
-void setup()
-{
-  // Start computer communication
+void setup() {
+  pinMode(greenLED, OUTPUT);
+  pinMode(yellowLED, OUTPUT);
+  pinMode(redLED, OUTPUT);
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
   Serial.begin(9600);
-
-  // Start the LCD
-  lcd.begin(16, 2);
-
-  // Start the RTC clock
-  if (!rtc.begin())
-  {
-    lcd.print("RTC not found!");
-    while (1);
-  }
-
-  // Set the RTC using the computer's date and time
-  //rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
-
-
-  // Display a welcome message
-  lcd.print("Smart Clock");
-  lcd.setCursor(0, 1);
-  lcd.print("Starting...");
-
-  delay(2000);
-
-  lcd.clear();
 }
 
+void loop() {
+  // Measure distance
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
 
-// MAIN PROGRAM
-void loop()
-{
-  // Check how much time has passed
-  unsigned long currentMillis = millis();
+  long duration = pulseIn(echoPin, HIGH);
+  long distance = duration * 0.034 / 2;
 
-  // Change screens every 5 seconds
-  if (currentMillis - previousMillis >= 5000)
-  {
-    previousMillis = currentMillis;
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+  
+  //Error in measurement:
+  if (distance <= 0)
+    return;
 
-    // Switch between clock and weather
-    showWeather = !showWeather;
-
-    lcd.clear();
+  //Too close:
+  if (distance <= 10) {
+    digitalWrite(greenLED, LOW);
+    digitalWrite(yellowLED, LOW);
+    digitalWrite(redLED, HIGH);
+    tone(buzzer, 500); // Play 500Hz tone
+    return;
   }
 
-  // Show the selected screen
-  if (showWeather == false)
-  {
-    displayTimeAndDate();
-  }
-  else
-  {
-    displayWeather();
+  //Midrange:
+  if (distance <= 30) {
+    digitalWrite(greenLED, LOW);
+    digitalWrite(yellowLED, HIGH);
+    digitalWrite(redLED, LOW);
+    tone(buzzer, 300); // Play 300Hz tone
+    return;
   }
 
-  delay(200);
+  //Normal status:
+  digitalWrite(greenLED, HIGH);
+  digitalWrite(yellowLED, LOW);
+  digitalWrite(redLED, LOW);
+  noTone(buzzer); // stop buzzer
+
+  delay(100);
 }
-
-
-// DISPLAY TIME AND DATE
-void displayTimeAndDate()
-{
-  // Get the current time
-  DateTime now = rtc.now();
-
-  // Convert 24-hour time into 12-hour time
-  int hour = now.hour();
-
-  if (hour == 0)
-  {
-    hour = 12;
-  }
-  else if (hour > 12)
-  {
-    hour = hour - 12;
-  }
-
-  // Check if it is AM or PM
-  String period = "AM";
-
-  if (now.hour() >= 12)
-  {
-    period = "PM";
-  }
-
-  // Display time
-  lcd.setCursor(0, 0);
-  lcd.print("Time: ");
-
-  if (hour < 10)
-  {
-    lcd.print("0");
-  }
-
-  lcd.print(hour);
-  lcd.print(":");
-
-  if (now.minute() < 10)
-  {
-    lcd.print("0");
-  }
-
-  lcd.print(now.minute());
-
-  lcd.print(" ");
-  lcd.print(period);
-
-  // Display date
-  lcd.setCursor(0, 1);
-  lcd.print("Date: ");
-
-  lcd.print(now.month());
-  lcd.print("/");
-  lcd.print(now.day());
-  lcd.print("/");
-  lcd.print(now.year());
-}
-
-
-// DISPLAY WEATHER
-void displayWeather()
-{
-  // Display weather description
-  lcd.setCursor(0, 0);
-  lcd.print("Weather: ");
-  lcd.print(weather);
-
-  // Display temperature
-  lcd.setCursor(0, 1);
-  lcd.print("Temp: ");
-  lcd.print(temperature);
-  lcd.print(" C");
-}
-
     </code>
   </pre>
 
